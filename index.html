@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101b32">
+<meta name="description" content="تطبيق محلي لتسجيل ومتابعة تقييم أداء الفنيين وإصدار التقارير.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="تقييم الفنيين">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>تقييم أداء الفنيين</title>
+<style>
+:root{--bg:#f3f6fb;--card:#fff;--ink:#17233b;--muted:#718096;--line:#e4eaf2;--navy:#101b32;--blue:#315ee8;--blue2:#eaf0ff;--green:#16865d;--red:#c43d4b;--shadow:0 8px 28px rgba(24,44,82,.08)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif}
+button,input,select,textarea{font:inherit}button{cursor:pointer;border:0}
+.top{background:var(--navy);color:white;padding:18px max(18px,env(safe-area-inset-right)) 18px max(18px,env(safe-area-inset-left));display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{font-weight:800;font-size:18px}.subbrand{font-size:12px;color:#c4cee0;margin-top:3px}
+.wrap{max-width:980px;margin:auto;padding:18px 14px 100px}.hidden{display:none!important}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:var(--shadow)}
+h1{font-size:22px;margin:0 0 6px}h2{font-size:17px;margin:0 0 14px}.muted{color:var(--muted);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stat{padding:14px;border-radius:14px;background:#f7f9fd}.stat strong{font-size:25px;display:block}.stat span{font-size:12px;color:var(--muted)}
+label{display:block;font-size:13px;font-weight:700;margin:12px 0 6px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #d9e1ec;border-radius:12px;background:#fff;color:var(--ink);outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px #315ee81a}
+textarea{min-height:90px;resize:vertical}
+.btn{padding:12px 16px;border-radius:12px;font-weight:750;background:var(--blue);color:white}
+.btn.secondary{background:var(--blue2);color:var(--blue)}.btn.dark{background:var(--navy)}.btn.danger{background:#fff0f1;color:var(--red)}.btn.full{width:100%;margin-top:14px}
+.row{display:flex;gap:9px;align-items:center}.between{justify-content:space-between}.pill{font-size:11px;padding:5px 9px;border-radius:30px;background:#eaf0ff;color:#315ee8;font-weight:800}
+.nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:8px 4px calc(8px + env(safe-area-inset-bottom));z-index:5}
+.nav button{background:none;color:#728097;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:5px 8px}.nav button b{font-size:20px}.nav button.active{color:var(--blue);font-weight:800}
+.listitem{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}.listitem:last-child{border:0}
+.code{font-size:11px;color:var(--muted);direction:ltr;display:inline-block}
+.scoregrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:9px}
+.score{border:1px solid var(--line);background:#f8faff;color:#45536c;border-radius:12px;padding:13px 0;font-weight:800}
+.score.selected{background:var(--blue);border-color:var(--blue);color:#fff}
+.note{font-size:12px;color:var(--muted);margin-top:6px}
+.result{font-size:32px;font-weight:900;color:var(--blue)}
+.tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;font-size:13px}td,th{text-align:right;padding:10px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--muted);font-weight:700}
+.login{max-width:430px;margin:8vh auto;padding:16px}.login .card{padding:22px}
+.toast{position:fixed;top:15px;left:50%;transform:translateX(-50%);background:#15233d;color:white;padding:11px 16px;border-radius:12px;z-index:20;box-shadow:var(--shadow);font-size:13px}
+.small{font-size:12px}.dangertext{color:var(--red)}.empty{text-align:center;padding:24px;color:var(--muted)}
+@media(min-width:700px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}.wrap{padding-top:24px}.scoregrid{grid-template-columns:repeat(10,1fr)}}
+</style>
+</head>
+<body>
+<div id="toast" class="toast hidden"></div>
+<header class="top">
+ <div><div class="brand">نظام تقييم أداء الفنيين</div><div class="subbrand">Technician Performance Evaluation</div></div>
+ <div id="userbadge" class="pill hidden"></div>
+</header>
+
+<section id="setup" class="login hidden">
+ <div class="card">
+  <h1>إعداد النظام لأول مرة</h1>
+  <p class="muted">أنشئ كلمة مرور حساب المدير. الحسابات الأولية للمهندسين ستُنشأ تلقائيًا.</p>
+  <label>كلمة مرور Admin</label><input id="setupPass" type="password" autocomplete="new-password" placeholder="6 أحرف على الأقل">
+  <label>تأكيد كلمة المرور</label><input id="setupPass2" type="password" autocomplete="new-password">
+  <button class="btn full" onclick="finishSetup()">إنشاء النظام</button>
+ </div>
+</section>
+
+<section id="login" class="login hidden">
+ <div class="card">
+  <h1>تسجيل الدخول</h1><p class="muted">استخدم الكود الوظيفي للمهندس أو اسم المستخدم admin.</p>
+  <label>اسم المستخدم</label><input id="loginUser" autocomplete="username" placeholder="مثال: S1107 أو admin">
+  <label>كلمة المرور</label><input id="loginPass" type="password" autocomplete="current-password">
+  <button class="btn full" onclick="login()">دخول</button>
+ </div>
+</section>
+
+<section id="forcePassword" class="login hidden">
+ <div class="card">
+  <h1>تغيير كلمة المرور</h1>
+  <p class="muted">هذه أول مرة تسجل فيها الدخول، أو تمت إعادة تعيين كلمة المرور. يجب إنشاء كلمة مرور جديدة قبل استخدام النظام.</p>
+  <label>كلمة المرور الجديدة</label><input id="newOwnPass" type="password" autocomplete="new-password" placeholder="6 أحرف على الأقل">
+  <label>تأكيد كلمة المرور الجديدة</label><input id="newOwnPass2" type="password" autocomplete="new-password" placeholder="أعد كتابة كلمة المرور">
+  <button class="btn full" onclick="saveOwnPassword()">حفظ كلمة المرور والمتابعة</button>
+ </div>
+</section>
+
+<main id="app" class="wrap hidden">
+ <section id="page-home">
+  <div class="card"><h1 id="welcome">مرحبًا</h1><div class="muted" id="homeHint">ملخص نشاط التقييمات</div></div>
+  <div class="grid">
+   <div class="stat"><strong id="statEvaluations">0</strong><span>إجمالي التقييمات الظاهرة لك</span></div>
+   <div class="stat"><strong id="statTechs">19</strong><span>عدد الفنيين</span></div>
+   <div class="stat"><strong id="statAvg">—</strong><span>متوسط التقييم من 10</span></div>
+   <div class="stat"><strong id="statToday">0</strong><span>تقييمات اليوم</span></div>
+  </div>
+  <div class="card" style="margin-top:14px"><h2>آخر التقييمات</h2><div id="recent"></div></div>
+ </section>
+
+ <section id="page-new" class="hidden">
+  <div class="card">
+   <h1>تقييم فني</h1><p class="muted">سجّل تقييمًا واحدًا لكل فني في الشيفت، ويمكن ترك الملاحظات فارغة.</p>
+   <label>تاريخ الشيفت</label><input id="evalDate" type="date" required><div class="note">يمكن اختيار تاريخ اليوم أو أمس فقط.</div>
+   <label>نوع الشيفت</label><select id="evalShift"><option value="صباحي">صباحي — 09:00 ص إلى 09:00 م</option><option value="مسائي">مسائي — 09:00 م إلى 09:00 ص</option></select>
+   <label>الفني</label><select id="evalTech"></select>
+   <label>التقييم من 10</label><div class="scoregrid" id="scoregrid"></div><div class="note">اختر درجة واحدة من 1 إلى 10.</div>
+   <label>ملاحظات (اختياري)</label><textarea id="evalNotes" placeholder="اكتب ملاحظات عن أداء الفني خلال الشيفت..."></textarea>
+   <button class="btn full" onclick="saveEvaluation()">حفظ التقييم</button>
+  </div>
+ </section>
+
+ <section id="page-history" class="hidden">
+  <div class="card">
+   <h1>سجل التقييمات</h1><p class="muted">يعرض تقييماتك فقط، بينما يستطيع Admin مشاهدة جميع التقييمات.</p>
+   <label>الفني</label><select id="historyTech" onchange="renderHistory()"><option value="">كل الفنيين</option></select>
+   <label>الفترة</label><select id="historyPeriod" onchange="renderHistory()"><option value="all">كل الفترات</option><option value="month">الشهر الحالي</option><option value="quarter">آخر 3 أشهر</option><option value="half">آخر 6 أشهر</option><option value="year">آخر 12 شهرًا</option></select>
+   <div id="historySummary"></div><div class="tablewrap" id="historyTable"></div>
+  </div>
+ </section>
+
+ <section id="page-reports" class="hidden">
+  <div class="card">
+   <h1>التقارير والتحليل</h1><p class="muted">متوسط التقييمات المسجلة خلال الفترة المختارة.</p>
+   <label>الفني</label><select id="reportTech" onchange="renderReport()"></select>
+   <label>الفترة</label><select id="reportPeriod" onchange="renderReport()"><option value="month">الشهر الحالي</option><option value="quarter">ربع سنوي — آخر 3 أشهر</option><option value="half">نصف سنوي — آخر 6 أشهر</option><option value="year">سنوي — آخر 12 شهرًا</option><option value="all">كل الفترات</option></select>
+   <div id="reportContent"></div>
+   <button class="btn secondary full" onclick="exportCSV()">تصدير النتائج CSV</button>
+  </div>
+ </section>
+
+ <section id="page-admin" class="hidden">
+  <div class="card">
+   <h1>إدارة النظام</h1><p class="muted">إدارة الحسابات والنسخ الاحتياطي. صلاحيات هذه الصفحة للمدير فقط.</p>
+   <h2 style="margin-top:20px">إدارة المهندسين</h2><div id="accounts"></div>
+   <label>الكود الوظيفي</label><input id="newEngineerId" placeholder="مثال: S1700" dir="ltr">
+   <label>اسم المهندس</label><input id="newEngineerName" placeholder="الاسم بالكامل">
+   <button class="btn secondary full" onclick="addEngineer()">إضافة مهندس</button>
+   <label>إعادة كلمة مرور مهندس للوضع الافتراضي</label><select id="accountEngineer"></select>
+   <button class="btn secondary full" onclick="resetEngineerPassword()">إعادة التعيين إلى الكود الوظيفي</button>
+   <h2 style="margin-top:24px">إدارة الفنيين</h2><div id="technicianAccounts"></div>
+   <label>الكود الوظيفي للفني</label><input id="newTechId" placeholder="مثال: T1700" dir="ltr">
+   <label>اسم الفني</label><input id="newTechName" placeholder="الاسم بالكامل">
+   <button class="btn secondary full" onclick="addTechnician()">إضافة فني</button>
+   <h2 style="margin-top:24px">النسخ الاحتياطي</h2>
+   <button class="btn secondary full" onclick="backup()">تصدير نسخة احتياطية JSON</button>
+   <label>استعادة نسخة احتياطية</label><input type="file" id="restoreFile" accept=".json,application/json">
+   <button class="btn dark full" onclick="restoreBackup()">استعادة البيانات</button>
+   <p class="note">احتفظ بنسخة احتياطية دورية. البيانات محفوظة على هذا المتصفح والجهاز فقط.</p>
+   <h2 style="margin-top:24px">تغيير كلمة مرور المدير</h2>
+   <input id="adminPass" type="password" placeholder="كلمة المرور الجديدة">
+   <button class="btn secondary full" onclick="changeAdminPassword()">تحديث كلمة المرور</button>
+  </div>
+ </section>
+</main>
+
+<nav id="nav" class="nav hidden">
+ <button data-page="home" class="active" onclick="showPage('home')"><b>⌂</b>الرئيسية</button>
+ <button data-page="new" onclick="showPage('new')"><b>＋</b>تقييم جديد</button>
+ <button data-page="history" onclick="showPage('history')"><b>▤</b>السجل</button>
+ <button data-page="reports" onclick="showPage('reports')"><b>▥</b>التقارير</button>
+ <button id="adminNav" data-page="admin" class="hidden" onclick="showPage('admin')"><b>⚙</b>الإدارة</button>
+ <button onclick="logout()"><b>↪</b>خروج</button>
+</nav>
+
+<script>
+const engineers = [
+ {id:"S1107",name:"محمد متولي عبدالله حنتيره"},
+ {id:"S1300",name:"أحمد أسامة الدغيذي"},
+ {id:"S1420",name:"أحمد فتوح الغباشي"},
+ {id:"S1449",name:"دانيال جورج الفونس"},
+ {id:"S1537",name:"علي أبو الفتوح عبد الستار"},
+ {id:"S1557",name:"زياد علاء الدين محمد"}
+];
+const technicians = [
+ ["T1095","عمرو بنداري محمد بنداري"],["T1460","محمد أحمد إسماعيل خلف"],["T1591","محمد أحمد خالد"],
+ ["T1387","محمود محمد عبدالقادر"],["T1400","مصطفى سيد عوض"],["T1349","مصطفى علي صابر"],
+ ["T1500","سليم نبيل"],["T0926","خالد أحمد عبدالله"],["T0827","أحمد منصور محمود محمد"],
+ ["T1352","أحمد علاء جمعة"],["T1452","يوسف محمد زكريا"],["T1358","مصطفى سليمان سعودي"],
+ ["T1495","حسن صادق"],["T1299","علي حسن عباس"],["T0859","صلاح رمضان الصاوي"],
+ ["T0397","ماهر عبداللطيف الكندوز"],["T1424","محمد عادل حسين"],["T0858","صادق صادق توفيق"],
+ ["T1459","محمد عادل فوار"]
+].map(([id,name])=>({id,name}));
+const KEY="tpe_offline_v1";
+let db=null, current=null, selectedScore=0;
+const $=id=>document.getElementById(id);
+const localDate=(d=new Date())=>{const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,"0"),day=String(d.getDate()).padStart(2,"0");return `${y}-${m}-${day}`};
+const today=()=>localDate();
+const yesterday=()=>{const d=new Date();d.setDate(d.getDate()-1);return localDate(d)};
+function configureEvalDate(reset=true){const el=$("evalDate");el.min=yesterday();el.max=today();if(reset||!el.value)el.value=today();if(el.value<el.min||el.value>el.max)el.value=today();}
+async function load(){try{db=JSON.parse(localStorage.getItem(KEY))}catch(e){db=null}
+ if(db){if(db.technicians)technicians.splice(0,technicians.length,...db.technicians);for(const e of (db.engineers||[])){if(!e.passHash){e.passHash=await hash(e.id);e.mustChangePassword=true;}if(e.mustChangePassword===undefined)e.mustChangePassword=(e.passHash===await hash(e.id));}db.version=2;persist();}
+ if(!db){$("setup").classList.remove("hidden")}else{$("login").classList.remove("hidden")}
+ configureEvalDate(true);buildSelects();buildScores();}
+function persist(){localStorage.setItem(KEY,JSON.stringify(db))}
+async function hash(s){const data=new TextEncoder().encode(s);const digest=await crypto.subtle.digest("SHA-256",data);return [...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,"0")).join("")}
+async function finishSetup(){let p=$("setupPass").value,p2=$("setupPass2").value;if(p.length<6)return toast("كلمة المرور يجب ألا تقل عن 6 أحرف");if(p!==p2)return toast("كلمتا المرور غير متطابقتين");
+ db={version:2,adminHash:await hash(p),engineers:[],technicians,evaluations:[]};for(const e of engineers)db.engineers.push({...e,passHash:await hash(e.id),mustChangePassword:true});persist();$("setup").classList.add("hidden");$("login").classList.remove("hidden");toast("تم إنشاء النظام. اطلب من Admin تعيين كلمات مرور المهندسين.");}
+async function login(){let u=$("loginUser").value.trim().toUpperCase(),p=$("loginPass").value;if(!u||!p)return toast("أدخل اسم المستخدم وكلمة المرور");let h=await hash(p);
+ if(u==="ADMIN"&&h===db.adminHash){current={role:"admin",id:"admin",name:"Admin"}}
+ else{let e=db.engineers.find(x=>x.id===u);if(!e||!e.passHash||e.passHash!==h)return toast("بيانات الدخول غير صحيحة");current={role:"engineer",id:e.id,name:e.name};if(e.mustChangePassword){$("login").classList.add("hidden");$("forcePassword").classList.remove("hidden");return;}}
+ $("login").classList.add("hidden");$("app").classList.remove("hidden");$("nav").classList.remove("hidden");$("userbadge").textContent=current.role==="admin"?"ADMIN":current.id;$("userbadge").classList.remove("hidden");$("adminNav").classList.toggle("hidden",current.role!=="admin");
+ $("welcome").textContent="أهلًا، "+current.name;$("homeHint").textContent=current.role==="admin"?"أنت تشاهد جميع سجلات التقييم.":"أنت تشاهد تقييماتك التي سجلتها فقط.";
+ showPage("home");}
+async function saveOwnPassword(){let p=$("newOwnPass").value,p2=$("newOwnPass2").value;if(p.length<6)return toast("كلمة المرور يجب ألا تقل عن 6 أحرف");if(p!==p2)return toast("كلمتا المرور غير متطابقتين");let e=db.engineers.find(x=>x.id===current.id);e.passHash=await hash(p);e.mustChangePassword=false;persist();$("forcePassword").classList.add("hidden");$("newOwnPass").value=$("newOwnPass2").value="";$("app").classList.remove("hidden");$("nav").classList.remove("hidden");$("userbadge").textContent=current.id;$("userbadge").classList.remove("hidden");$("adminNav").classList.add("hidden");$("welcome").textContent="أهلًا، "+current.name;showPage("home");}
+function logout(){current=null;$("app").classList.add("hidden");$("nav").classList.add("hidden");$("userbadge").classList.add("hidden");$("login").classList.remove("hidden");$("loginPass").value="";}
+function visibleEvals(){return db.evaluations.filter(e=>current.role==="admin"||e.engineerId===current.id)}
+function buildSelects(){let opts=technicians.map(t=>`<option value="${t.id}">${t.id} — ${t.name}</option>`).join("");["evalTech","reportTech"].forEach(id=>$(id).innerHTML=opts);$("historyTech").innerHTML='<option value="">كل الفنيين</option>'+opts;
+ $("accountEngineer").innerHTML=(db?.engineers||[]).map(e=>`<option value="${e.id}">${e.id} — ${e.name}</option>`).join("");}
+function buildScores(){$("scoregrid").innerHTML=Array.from({length:10},(_,i)=>i+1).map(n=>`<button type="button" class="score" data-score="${n}" onclick="selectScore(${n})">${n}</button>`).join("")}
+function selectScore(n){selectedScore=n;document.querySelectorAll(".score").forEach(b=>b.classList.toggle("selected",+b.dataset.score===n))}
+function showPage(page){if(page==="new")configureEvalDate(true);["home","new","history","reports","admin"].forEach(p=>$("page-"+p).classList.toggle("hidden",p!==page));document.querySelectorAll(".nav button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
+ if(page==="home")renderHome();if(page==="history")renderHistory();if(page==="reports")renderReport();if(page==="admin")renderAdmin();}
+function toast(msg){let t=$("toast");t.textContent=msg;t.classList.remove("hidden");setTimeout(()=>t.classList.add("hidden"),2600)}
+function saveEvaluation(){configureEvalDate(false);let date=$("evalDate").value,techId=$("evalTech").value,shift=$("evalShift").value,notes=$("evalNotes").value.trim();if(!date)return toast("اختر تاريخ الشيفت");if(date<yesterday()||date>today())return toast("مسموح بالتقييم بتاريخ اليوم أو أمس فقط");if(!selectedScore)return toast("اختر التقييم من 1 إلى 10");
+ let exists=db.evaluations.find(e=>e.engineerId===current.id&&e.techId===techId&&e.date===date&&e.shift===shift);if(exists&&!confirm("لديك تقييم سابق لهذا الفني في نفس التاريخ والشيفت. هل تريد إضافة تقييم آخر؟"))return;
+ let t=technicians.find(x=>x.id===techId);db.evaluations.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),engineerId:current.id,engineerName:current.name,techId,techName:t.name,date,shift,score:selectedScore,notes,createdAt:new Date().toISOString()});persist();selectedScore=0;buildScores();$("evalNotes").value="";toast("تم حفظ التقييم بنجاح");showPage("home");}
+function renderHome(){let a=visibleEvals(),avg=a.length?(a.reduce((s,e)=>s+e.score,0)/a.length).toFixed(1):"—";$("statEvaluations").textContent=a.length;$("statAvg").textContent=avg;$("statTechs").textContent=technicians.length;$("statToday").textContent=a.filter(e=>e.date===today()).length;
+ let latest=[...a].sort((x,y)=>y.date.localeCompare(x.date)).slice(0,5);$("recent").innerHTML=latest.length?latest.map(e=>`<div class="listitem"><div><b>${e.techName}</b><div class="muted">${e.techId} · ${e.date} · ${e.shift}</div></div><b class="result" style="font-size:21px">${e.score}/10</b></div>`).join(""):'<div class="empty">لا توجد تقييمات بعد</div>'}
+function dateLimit(period){let d=new Date();if(period==="all")return "0000-01-01";let months={month:1,quarter:3,half:6,year:12}[period]||1;d.setMonth(d.getMonth()-months+1);d.setDate(1);return d.toISOString().slice(0,10)}
+function filtered(period,tech){let min=dateLimit(period);return visibleEvals().filter(e=>(!tech||e.techId===tech)&&e.date>=min).sort((a,b)=>b.date.localeCompare(a.date))}
+function renderHistory(){if(!current)return;let a=filtered($("historyPeriod").value,$("historyTech").value);let avg=a.length?(a.reduce((s,e)=>s+e.score,0)/a.length).toFixed(1):"—";$("historySummary").innerHTML=`<div class="grid" style="margin:14px 0"><div class="stat"><strong>${a.length}</strong><span>عدد التقييمات</span></div><div class="stat"><strong>${avg}</strong><span>متوسط الدرجة / 10</span></div></div>`;
+ $("historyTable").innerHTML=a.length?`<table><thead><tr><th>التاريخ</th><th>الفني</th><th>الشيفت</th><th>الدرجة</th><th>الملاحظات</th>${current.role==="admin"?"<th>المهندس</th>":""}</tr></thead><tbody>${a.map(e=>`<tr><td>${e.date}</td><td>${e.techId}<br>${e.techName}</td><td>${e.shift}</td><td><b>${e.score}/10</b></td><td>${escapeHtml(e.notes)||"—"}</td>${current.role==="admin"?`<td>${e.engineerId}</td>`:""}</tr>`).join("")}</tbody></table>`:'<div class="empty">لا توجد نتائج لهذه الفترة</div>'}
+function renderReport(){if(!current)return;let tech=$("reportTech").value,p=$("reportPeriod").value,a=filtered(p,tech);let avg=a.length?(a.reduce((s,e)=>s+e.score,0)/a.length):0;let best=a.length?Math.max(...a.map(e=>e.score)):0,low=a.length?Math.min(...a.map(e=>e.score)):0;let t=technicians.find(x=>x.id===tech);
+ let shiftCounts={"صباحي":a.filter(e=>e.shift==="صباحي").length,"مسائي":a.filter(e=>e.shift==="مسائي").length};
+ $("reportContent").innerHTML=`<div class="card" style="box-shadow:none;margin-top:14px;background:#f7f9fd"><div class="muted">${t?t.name+" — "+t.id:"جميع الفنيين"}</div><div class="result">${a.length?avg.toFixed(1):"—"} <span class="muted">/ 10</span></div><div class="muted">متوسط التقييم · ${a.length} تقييم</div><div class="grid" style="margin-top:12px"><div class="stat"><strong>${best||"—"}</strong><span>أعلى تقييم</span></div><div class="stat"><strong>${low||"—"}</strong><span>أقل تقييم</span></div><div class="stat"><strong>${shiftCounts["صباحي"]}</strong><span>صباحي</span></div><div class="stat"><strong>${shiftCounts["مسائي"]}</strong><span>مسائي</span></div></div></div>
+ <h2 style="margin-top:18px">سجل التقييمات للفترة</h2>${a.length?`<div class="tablewrap"><table><thead><tr><th>التاريخ</th><th>الفني</th><th>الشيفت</th><th>الدرجة</th><th>الملاحظات</th></tr></thead><tbody>${a.map(e=>`<tr><td>${e.date}</td><td>${e.techName}</td><td>${e.shift}</td><td>${e.score}/10</td><td>${escapeHtml(e.notes)||"—"}</td></tr>`).join("")}</tbody></table></div>`:'<div class="empty">لا توجد تقييمات في الفترة المختارة</div>'}`}
+function renderAdmin(){
+ $("accounts").innerHTML=db.engineers.length?db.engineers.map(e=>`<div class="listitem"><div><b>${escapeHtml(e.name)}</b><div class="code">${e.id}</div></div><div class="row"><span class="pill">${e.mustChangePassword?"يلزم تغيير كلمة المرور":"نشط"}</span><button class="btn danger" style="padding:7px 10px" onclick="deleteEngineer('${e.id}')">حذف</button></div></div>`).join(""):'<div class="empty">لا يوجد مهندسون</div>';
+ $("technicianAccounts").innerHTML=db.technicians.length?db.technicians.map(t=>`<div class="listitem"><div><b>${escapeHtml(t.name)}</b><div class="code">${t.id}</div></div><button class="btn danger" style="padding:7px 10px" onclick="deleteTechnician('${t.id}')">حذف</button></div>`).join(""):'<div class="empty">لا يوجد فنّيون</div>';
+ $("accountEngineer").innerHTML=db.engineers.map(e=>`<option value="${e.id}">${e.id} — ${escapeHtml(e.name)}</option>`).join("");
+}
+async function addEngineer(){let id=$("newEngineerId").value.trim().toUpperCase(),name=$("newEngineerName").value.trim();if(!/^S[0-9A-Za-z]+$/.test(id)||!name)return toast("أدخل كودًا يبدأ بحرف S والاسم");if(db.engineers.some(e=>e.id===id))return toast("الكود مستخدم بالفعل");db.engineers.push({id,name,passHash:await hash(id),mustChangePassword:true});persist();$("newEngineerId").value=$("newEngineerName").value="";buildSelects();renderAdmin();toast("تمت إضافة المهندس. كلمة المرور الأولية هي الكود الوظيفي.")}
+function deleteEngineer(id){if(!confirm("حذف حساب المهندس "+id+"؟ ستظل تقييماته السابقة محفوظة للأدمن."))return;db.engineers=db.engineers.filter(e=>e.id!==id);persist();buildSelects();renderAdmin();toast("تم حذف حساب المهندس مع الاحتفاظ بسجلاته السابقة")}
+function resetEngineerPassword(){let id=$("accountEngineer").value;if(!id)return toast("لا يوجد مهندس محدد");let e=db.engineers.find(x=>x.id===id);if(!confirm("إعادة كلمة مرور "+id+" إلى الكود الوظيفي؟"))return;hash(id).then(h=>{e.passHash=h;e.mustChangePassword=true;persist();renderAdmin();toast("تمت إعادة كلمة المرور للوضع الافتراضي")})}
+function addTechnician(){let id=$("newTechId").value.trim().toUpperCase(),name=$("newTechName").value.trim();if(!/^T[0-9A-Za-z]+$/.test(id)||!name)return toast("أدخل كودًا يبدأ بحرف T والاسم");if(db.technicians.some(t=>t.id===id))return toast("الكود مستخدم بالفعل");db.technicians.push({id,name});persist();technicians.splice(0,technicians.length,...db.technicians);buildSelects();renderAdmin();$("newTechId").value=$("newTechName").value="";toast("تمت إضافة الفني")}
+function deleteTechnician(id){if(!confirm("حذف الفني "+id+" من القائمة؟ ستظل تقييماته السابقة محفوظة في السجلات."))return;db.technicians=db.technicians.filter(t=>t.id!==id);technicians.splice(0,technicians.length,...db.technicians);persist();buildSelects();renderAdmin();toast("تم حذف الفني من القائمة مع الاحتفاظ بتقييماته السابقة")}
+async function changeAdminPassword(){let p=$("adminPass").value;if(p.length<6)return toast("كلمة المرور يجب ألا تقل عن 6 أحرف");db.adminHash=await hash(p);persist();$("adminPass").value="";toast("تم تحديث كلمة مرور المدير")}
+function backup(){let blob=new Blob([JSON.stringify(db,null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="technician-evaluation-backup-"+today()+".json";a.click();URL.revokeObjectURL(a.href)}
+function restoreBackup(){let f=$("restoreFile").files[0];if(!f)return toast("اختر ملف النسخة الاحتياطية");let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!x.engineers||!x.technicians||!x.evaluations||!x.adminHash)throw 0;if(!confirm("سيتم استبدال البيانات الحالية بالنسخة المختارة. هل تريد المتابعة؟"))return;db=x;technicians.splice(0,technicians.length,...db.technicians);persist();buildSelects();toast("تمت استعادة النسخة الاحتياطية");showPage("home")}catch(e){toast("ملف النسخة الاحتياطية غير صالح")}};r.readAsText(f)}
+function exportCSV(){let a=filtered($("reportPeriod").value,$("reportTech").value);let rows=[["Date","Technician ID","Technician","Shift","Score / 10","Notes","Engineer ID"],...a.map(e=>[e.date,e.techId,e.techName,e.shift,e.score,e.notes,e.engineerId])];let csv="\ufeff"+rows.map(r=>r.map(v=>'"'+String(v??"").replaceAll('"','""')+'"').join(",")).join("\r\n");let blob=new Blob([csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),aTag=document.createElement("a");aTag.href=url;aTag.download="technician-report-"+today()+".csv";aTag.click();URL.revokeObjectURL(url)}
+function escapeHtml(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+load();
+</script>
+<script>
+// Register the offline cache worker. Requires HTTPS (or localhost).
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(err => console.warn('Service worker registration failed:', err));
+  });
+}
+</script>
+</body></html>
